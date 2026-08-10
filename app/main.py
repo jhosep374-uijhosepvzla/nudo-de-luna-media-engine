@@ -49,6 +49,7 @@ async def generate_video(
         "ffmpeg", "-y",
         "-loop", "1", "-i", image_path,
         "-i", audio_path,
+        "-t", "12",
         "-filter_complex",
         (
             # zoompan trabaja en resolución baja (540x960) para no explotar RAM
@@ -63,6 +64,7 @@ async def generate_video(
         "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
         "-threads", "1",
         "-c:a", "aac", "-b:a", "96k",
+        "-af", "afade=t=out:st=10.5:d=1.5",
         "-shortest",
         "-max_muxing_queue_size", "1024",
         output_path,
