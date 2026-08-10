@@ -51,19 +51,25 @@ async def generate_video(
         "-i", audio_path,
         "-filter_complex",
         (
-            "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,"
-            "crop=1080:1920,setsar=1,"
-            "zoompan=z='min(zoom+0.0012,1.15)':d=250:s=1080x1920:fps=25[v]"
+            # zoompan trabaja en resolución baja (540x960) para no explotar RAM
+            # (cada frame del zoompan se guarda en memoria como buffer sin comprimir);
+            # el scale final a 1080x1920 sucede una sola vez, ya comprimido a video.
+            "[0:v]scale=540:960:force_original_aspect_ratio=increase,"
+            "crop=540:960,setsar=1,"
+            "zoompan=z='min(zoom+0.0012,1.15)':d=150:s=540x960:fps=15,"
+            "scale=1080:1920[v]"
         ),
         "-map", "[v]", "-map", "1:a",
-        "-c:v", "libx264", "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "128k",
+        "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+        "-threads", "1",
+        "-c:a", "aac", "-b:a", "96k",
         "-shortest",
+        "-max_muxing_queue_size", "1024",
         output_path,
     ]
 
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=170)
     except subprocess.TimeoutExpired:
         raise HTTPException(status_code=500, detail="Timeout generando el video (ffmpeg tardó más de 180s).")
 
